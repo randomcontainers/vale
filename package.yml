@@ -51,7 +51,7 @@ test:
     StylesPath = styles
     MinAlertLevel = suggestion
 
-    [*.{md,mdx,py}]
+    [*.{md,mdx,py,typ}]
     BasedOnStyles = Test
     EOF
     # The word in the code block is not prose and is skipped.
@@ -68,18 +68,39 @@ test:
     test "$(grep -c '"Check": "Test.Avoid"' guide.json)" -eq 1 || { cat guide.json >&2; exit 1; }
     grep -Eq '"Line": 3$' guide.json || { cat guide.json >&2; exit 1; }
   - |
-    # Comments and docstrings are prose, other strings are not. vale finds
-    # them with the tree-sitter Python grammar, which is C compiled with cgo.
+    # Without a tree-sitter grammar from vale sync, vale warns and finds
+    # comments by their delimiters: the comment is prose, the string is not.
     cat > example.py <<'EOF'
-    """Install the package."""
+    import os
 
     # Call main() or simply run this file.
     NOTE = "simply a string"
     EOF
-    vale --no-exit --output=line example.py > py.txt || { cat py.txt >&2; exit 1; }
+    vale --no-exit --output=line example.py > py.txt 2> py.err || { cat py.txt py.err >&2; exit 1; }
+    grep -Fq 'grammar "python" is not installed' py.err \
+      || { cat py.err >&2; echo "expected a warning that the python grammar is not installed" >&2; exit 1; }
     cut -d: -f2,4- py.txt > py.got
     printf '%s\n' "3:Test.Avoid:Avoid 'simply'." > py.want
     cmp py.want py.got || { cat py.txt >&2; exit 1; }
+  - |
+    # vale reads Typst with typst2vast, a WebAssembly module in the binary:
+    # markup is prose, while comments, code and raw blocks are not.
+    cat > paper.typ <<'EOF'
+    = Install
+
+    You can simply run the installer.
+
+    // simply a comment
+    #let note = "simply a string"
+
+    ```sh
+    simply --install
+    ```
+    EOF
+    vale --no-exit --output=line paper.typ > typ.txt || { cat typ.txt >&2; exit 1; }
+    cut -d: -f2,4- typ.txt > typ.got
+    printf '%s\n' "3:Test.Avoid:Avoid 'simply'." > typ.want
+    cmp typ.want typ.got || { cat typ.txt >&2; exit 1; }
   - |
     # vale parses MDX itself, without Node.js: the import and the JSX element
     # are code, the paragraph is prose.
