@@ -52,17 +52,16 @@ RUN printf '%s\n' "${VERSION}" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' \
       || { echo "tag v${VERSION} is not commit ${SOURCE_COMMIT}" >&2; exit 1; }
 WORKDIR /src/vale
 ARG JOBS
-# The tree-sitter grammars that vale uses to find comments in source code are
-# C and C++, built with cgo. Modules are checked against go.sum, which
-# -mod=readonly keeps as it is, and the checkout stays in place so that the
-# binary records the commit (go version -m shows it). vale lints files in
-# parallel, and the cgo calls into tree-sitter run on threads that the Go
-# runtime starts with musl's default stack of 128 KiB; -z stack-size raises
-# that default to glibc's 8 MiB.
+# Modules are checked against go.sum, which -mod=readonly keeps as it is, and
+# the checkout stays in place so that the binary records the commit (go
+# version -m shows it). C code runs on threads with musl's default stack of
+# 128 KiB, which is enough for the libc calls of the standard library. They
+# are the only C code since vale runs tree-sitter as WebAssembly. The build
+# stops if a package outside the standard library compiles C again; give its
+# threads glibc's 8 MiB then, with -extldflags=-Wl,-z,stack-size=8388608.
 RUN mkdir -p /out/usr/local/bin; \
     go build -mod=readonly -trimpath -buildvcs=true -buildmode=pie -p "${JOBS:-$(nproc)}" \
-      -ldflags "-s -w -X main.version=${VERSION} -extldflags=-Wl,-z,stack-size=8388608" \
-      -o /out/usr/local/bin/vale ./cmd/vale; \
+      -ldflags "-s -w -X main.version=${VERSION}" -o /out/usr/local/bin/vale ./cmd/vale; \
     go mod verify; \
     bin=/out/usr/local/bin/vale; \
     "$bin" --version > /tmp/vale-version; \
@@ -73,10 +72,12 @@ RUN mkdir -p /out/usr/local/bin; \
       grep -Fqx -- "$setting" /tmp/vale-build \
         || { cat /tmp/vale-modules >&2; echo "missing build setting: $setting" >&2; exit 1; }; \
     done; \
-    readelf -hlW "$bin" > /tmp/vale-elf; \
+    readelf -hW "$bin" > /tmp/vale-elf; \
     grep -Eq '^ *Type: +DYN ' /tmp/vale-elf || { cat /tmp/vale-elf >&2; exit 1; }; \
-    stack="$(awk '$1 == "GNU_STACK" { print $6 }' /tmp/vale-elf)"; \
-    test "$stack" = 0x800000 || { cat /tmp/vale-elf >&2; echo "unexpected GNU_STACK size: $stack" >&2; exit 1; }
+    go list -deps -f '{{if and .CgoFiles .Module}}{{.ImportPath}}{{end}}' ./cmd/vale > /tmp/vale-cgo; \
+    if grep . /tmp/vale-cgo >&2; then \
+      echo "these packages compile C, which needs a larger thread stack" >&2; exit 1; \
+    fi
 
 ARG BASE_IMAGE
 # vale's spell checker is derived from gospell, whose license is in

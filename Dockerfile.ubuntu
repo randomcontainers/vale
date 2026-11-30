@@ -58,10 +58,9 @@ RUN printf '%s\n' "${VERSION}" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' \
       || { echo "tag v${VERSION} is not commit ${SOURCE_COMMIT}" >&2; exit 1; }
 WORKDIR /src/vale
 ARG JOBS
-# The tree-sitter grammars that vale uses to find comments in source code are
-# C and C++, built with cgo. Modules are checked against go.sum, which
-# -mod=readonly keeps as it is, and the checkout stays in place so that the
-# binary records the commit (go version -m shows it).
+# Modules are checked against go.sum, which -mod=readonly keeps as it is, and
+# the checkout stays in place so that the binary records the commit (go
+# version -m shows it).
 RUN mkdir -p /out/usr/local/bin; \
     go build -mod=readonly -trimpath -buildvcs=true -buildmode=pie -p "${JOBS:-$(nproc)}" \
       -ldflags "-s -w -X main.version=${VERSION}" -o /out/usr/local/bin/vale ./cmd/vale; \
