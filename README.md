@@ -50,16 +50,18 @@ Your own rules go into a directory of `StylesPath` named after the style, one YA
 
 ## File formats
 
-Vale reads these formats itself, without other programs: Markdown, MDX (no Node.js needed), MyST, Quarto, HTML, Org, Jupyter notebooks and plain text. In source code it checks comments and docstrings, which it finds with tree-sitter grammars compiled into the binary for about twenty languages, among them C and C++, Go, Java, JavaScript and TypeScript, Python, Ruby and Rust.
+Vale reads these formats itself, without other programs: Markdown, MDX (no Node.js needed), MyST, Quarto, HTML, reStructuredText, AsciiDoc, Org, Typst, LaTeX, Jupyter notebooks and plain text.
 
-A few formats need a converter that the image does not have: reStructuredText needs `rst2html` from Docutils, AsciiDoc needs `asciidoctor`, XML needs `xsltproc`, DITA needs `dita` and Typst needs `typst2vast`. See [Extending the slim image](#extending-the-slim-image) for adding one.
+In source code Vale checks comments and docstrings. It finds them with tree-sitter grammars for about twenty languages, among them C and C++, Go, Java, JavaScript and TypeScript, Python, Ruby and Rust. The grammars are not in the image: `vale sync` downloads them from the Vale release into `StylesPath`, by default those for the file types that the sections of `.vale.ini` name, or the ones that `Grammars` lists. Without its grammar, Vale warns and finds the comments of a file by their delimiters.
+
+XML needs `xsltproc` and DITA needs `dita`, which the image does not have. See [Extending the slim image](#extending-the-slim-image) for adding one.
 
 ## What is in the image
 
-- `vale` in `/usr/local/bin`, built with cgo for the tree-sitter grammars. It links only the distro's C and C++ runtime libraries.
+- `vale` in `/usr/local/bin`. It links only the C library.
 - The built-in `Vale` style and its spelling dictionary for American English.
 
-Not included: styles such as Google, Microsoft, write-good or proselint, and the converters listed under [File formats](#file-formats). The Go version, the commit and every Go module with its version and checksum are in `/usr/local/share/randomcontainers/vale/buildinfo`.
+Not included: styles such as Google, Microsoft, write-good or proselint, the tree-sitter grammars and the programs listed under [File formats](#file-formats). The Go version, the commit and every Go module with its version and checksum are in `/usr/local/share/randomcontainers/vale/buildinfo`.
 
 ## Default or slim
 
@@ -104,18 +106,18 @@ Linting writes nothing to the working directory. `vale sync` writes into `Styles
 
 ## Extending the slim image
 
-Use a `slim` tag as the base for your own image. `slim`, `slim-ubuntu` and `slim-alpine` move to each new Vale release and are rebuilt when the base image changes. Switch to root to install more, then back. This adds Docutils, so that Vale can check reStructuredText:
+Use a `slim` tag as the base for your own image. `slim`, `slim-ubuntu` and `slim-alpine` move to each new Vale release and are rebuilt when the base image changes. Switch to root to install more, then back. This adds xsltproc, so that Vale can check XML:
 
 ```dockerfile
 FROM ghcr.io/randomcontainers/vale:slim-ubuntu@sha256:...
 USER root
 RUN apt-get update \
- && apt-get install -y --no-install-recommends python3-docutils \
+ && apt-get install -y --no-install-recommends xsltproc \
  && rm -rf /var/lib/apt/lists/*
 USER 1000:1000
 ```
 
-On Alpine, start from `slim-alpine` and use `apk add --no-cache py3-docutils`. Both packages put `rst2html` on `PATH`, where Vale looks for it. The entrypoint is `["tini", "--", "vale"]`; set your own `ENTRYPOINT` if your image runs something else. To pick up new Vale releases and base image fixes, let Dependabot or Renovate update the digest in your `FROM` line.
+On Alpine, start from `slim-alpine` and use `apk add --no-cache libxslt`. Both packages put `xsltproc` on `PATH`, where Vale looks for it. The entrypoint is `["tini", "--", "vale"]`; set your own `ENTRYPOINT` if your image runs something else. To pick up new Vale releases and base image fixes, let Dependabot or Renovate update the digest in your `FROM` line.
 
 Everything the image adds is under `/usr/local`. `/usr/local/share/randomcontainers/vale/` holds the version, the source URLs, the build details, the license files and `runtime-deps`, the list of distro packages Vale needs at run time beyond those in the base image.
 
@@ -162,7 +164,7 @@ docker build -f Dockerfile.ubuntu --target slim \
   -t vale:local .
 ```
 
-Use `Dockerfile.alpine` for the Alpine image. `--build-arg JOBS=<n>` limits the number of packages Go builds in parallel. Most of the build time goes into compiling the tree-sitter grammars.
+Use `Dockerfile.alpine` for the Alpine image. `--build-arg JOBS=<n>` limits the number of packages Go builds in parallel.
 
 ## Licenses
 
