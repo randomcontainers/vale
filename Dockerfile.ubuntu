@@ -82,11 +82,13 @@ ARG BASE_IMAGE
 # vale's spell checker is derived from gospell, whose license is in
 # internal/spell, and internal/core/markup.go starts with the MIT notice of
 # Write.as. The dictionary embedded from internal/spell/data is en_US-web,
-# whose license is not in vale's repository and is kept in licenses/ instead.
-# go-licenses.sh adds the license files of the Go modules and of the
-# C sources they compile in (see licenses/README.md). runtime-deps lists the
-# packages that own the libraries vale loads, minus the base image's packages,
-# plus the packages in runtime-deps.ubuntu.
+# whose license is not in vale's repository and is kept in licenses/ instead,
+# as are the licenses of the Rust crates compiled into
+# internal/lint/typst/typst.wasm and the notice of the treebank that prose's
+# English tagging model is trained on (see licenses/README.md).
+# go-licenses.sh adds the license files of the Go modules. runtime-deps lists
+# the packages that own the libraries vale loads, minus the base image's
+# packages, plus the packages in runtime-deps.ubuntu.
 RUN --mount=type=bind,source=scripts/go-licenses.sh,target=/tmp/go-licenses.sh \
     --mount=type=bind,source=licenses,target=/tmp/licenses \
     --mount=type=bind,source=runtime-deps.ubuntu,target=/tmp/runtime-deps.extra \
@@ -100,6 +102,17 @@ RUN --mount=type=bind,source=scripts/go-licenses.sh,target=/tmp/go-licenses.sh \
       > "$meta/licenses/LICENSE.markup"; \
     grep -q 'Copyright (c) 2016 Write.as' "$meta/licenses/LICENSE.markup"; \
     grep -q 'Permission is hereby granted' "$meta/licenses/LICENSE.markup"; \
+    cmp internal/lint/typst/module/Cargo.lock /tmp/licenses/typst/Cargo.lock \
+      || { echo "typst.wasm is built from other crates; update licenses/typst" >&2; exit 1; }; \
+    mkdir "$meta/licenses/typst"; \
+    cp -R /tmp/licenses/typst/crates /tmp/licenses/typst/rust "$meta/licenses/typst/"; \
+    go list -deps ./cmd/vale > /tmp/vale-deps; \
+    grep -Fqx github.com/jdkato/prose/v3/tag/aptagmodel /tmp/vale-deps \
+      || { echo "prose's English model is not linked; remove licenses/ud-english-ewt" >&2; exit 1; }; \
+    grep -Eq '^[|] English [|] .en. [|] UD_English-EWT [|] CC BY-SA 4[.]0 [|]' \
+      "$(go list -m -f '{{.Dir}}' github.com/jdkato/prose/v3)/tag/lang/MODELS.md" \
+      || { echo "prose's English model has other training data; update licenses/ud-english-ewt" >&2; exit 1; }; \
+    cp -R /tmp/licenses/ud-english-ewt "$meta/licenses/"; \
     sh /tmp/go-licenses.sh /out/usr/local/bin/vale "$meta/licenses" /tmp/licenses; \
     echo "${VERSION}" > "$meta/version"; \
     printf '%s\n' \

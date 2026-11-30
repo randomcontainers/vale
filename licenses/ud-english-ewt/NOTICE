@@ -1,0 +1,23 @@
+vale embeds the English part-of-speech model of prose
+(github.com/jdkato/prose/v3, tag/aptagmodel/en.bin). The model is trained
+on the Universal Dependencies English Web Treebank,
+https://github.com/UniversalDependencies/UD_English-EWT, and prose's
+tag/lang/MODELS.md lists it under that treebank's license, CC BY-SA 4.0.
+The full text of the license is in CC-BY-SA-4.0.
+
+The treebank's notice, from its README.md at commit
+491be069d36e378f67c29f183699eea88308ea42:
+
+  Universal Dependencies English Web Treebank annotations © 2013-2021
+  by The Board of Trustees of The Leland Stanford Junior University.
+  All Rights Reserved.
+
+  The annotations and database rights of the Universal Dependencies
+  English Web Treebank are licensed under a
+  Creative Commons Attribution-ShareAlike 4.0 International License.
+
+  The underlying texts come from various sources collected for the
+  LDC English Web Treebank. Some parts are in the public domain.
+  Portions may be © 2012 Google Inc., © 2011 Yahoo! Inc.,
+  © 2012 Trustees of the University of Pennsylvania and/or
+  © other original authors.

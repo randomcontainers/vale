@@ -4,12 +4,15 @@ summary: Checks prose in Markdown, MDX, HTML and code comments against your own 
 homepage: https://vale.sh/
 # Vale and the en_US-web dictionary it embeds (MIT), and the Go modules
 # linked into it: MIT, BSD-3-Clause (the Go standard library, golang.org/x,
-# pflag, mergo, uuid), BSD-2-Clause (cascadia) and Apache-2.0 (ini, goutils,
-# yaml.v3). The tree-sitter runtime and grammars compiled in with cgo are
-# MIT, apart from the Elixir grammar (Apache-2.0), and the runtime includes
-# ICU's UTF-8 and UTF-16 macros (Unicode-DFS-2016). The Lua grammar has no
-# license file; its Cargo.toml declares MIT and its package.json ISC.
-license: MIT AND BSD-3-Clause AND BSD-2-Clause AND Apache-2.0 AND Unicode-DFS-2016
+# pflag, mergo, uuid), BSD-2-Clause (cascadia, and the Docutils code in
+# rstgo, whose other Docutils parts are public domain) and Apache-2.0 (ini,
+# goutils, yaml.v2, yaml.v3, wazero, adocgo). prose's English tagging model
+# is trained on the UD English Web Treebank (CC-BY-SA-4.0). The Typst reader
+# is WebAssembly built from typst2vast (MIT), the typst crates (Apache-2.0),
+# crates under MIT or a choice that includes it, and the Rust standard
+# library, with Unicode data in unicode-ident (Unicode-3.0) and
+# compiler-builtins also under Apache-2.0 WITH LLVM-exception.
+license: MIT AND BSD-3-Clause AND BSD-2-Clause AND Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND Unicode-3.0 AND CC-BY-SA-4.0
 upstream:
   source: github-release
   repository: vale-cli/vale
