@@ -21,13 +21,13 @@ upstream:
   tag-pattern: '^v(\d+\.\d+\.\d+)$'
   version-template: '{1}'
   versioning: semver
-  version: 3.31.0
+  version: 3.32.0
   # The release binaries for Linux are glibc builds, which do not run on
   # Alpine, so the build compiles the tag.
   git:
     url: https://github.com/vale-cli/vale.git
     tag: v{version}
-    commit: 96031a585bdf31c77f8bd763c7932ebe04c6be77
+    commit: 25540b75b3156918ac8b83da064c1db8ce318141
 image:
   entrypoint: [vale]
   cmd: [--help]
